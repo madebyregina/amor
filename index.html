@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valentine Heart Hunt Invite</title>
+    <style>
+      :root {
+        color-scheme: only light;
+        --rose: #ff6f91;
+        --rose-dark: #d6456b;
+        --violet: #4f2c4c;
+        --blush: #ffe4ef;
+        --paper: #fffdf6;
+        --success: #53c7a7;
+        --fail: #ffa76d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Inter", "Nunito", system-ui, sans-serif;
+        background: radial-gradient(circle at top, #fff0f6 0%, #ffb5cc 45%, #f27193 90%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        color: var(--violet);
+      }
+
+      main {
+        width: min(900px, 95vw);
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 32px;
+        box-shadow: 0 30px 65px rgba(77, 10, 44, 0.25);
+        padding: clamp(1.5rem, 4vw, 2.5rem);
+        display: grid;
+        gap: 1.5rem;
+        text-align:center;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        color: var(--rose-dark);
+      }
+
+      .intro {
+        line-height: 1.6;
+        margin: 0;
+      }
+
+      .hud {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        font-weight: 600;
+        color: var(--rose-dark);
+        text-align:center;
+        justify-content: center;
+      }
+
+      .hud span {
+        font-size: 1.4rem;
+      }
+
+      .playfield-wrapper {
+        position: relative;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 214, 227, 0.9));
+        border-radius: 24px;
+        padding: 1rem;
+        border: 2px dashed rgba(255, 111, 145, 0.35);
+        overflow: hidden;
+      }
+
+      .playfield {
+        position: relative;
+        height: 320px;
+        border-radius: 20px;
+        background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8), rgba(255, 175, 200, 0.65));
+        overflow: hidden;
+      }
+
+      .playfield:after {
+        content: "Tap the floating hearts before they drift away";
+        margin-bottom: 100px;
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        color: rgba(79, 44, 76, 0.35);
+        pointer-events: none;
+      }
+
+      .playfield.active:after {
+        display: none;
+      }
+
+      .heart-token {
+        position: absolute;
+        width: 52px;
+        height: 52px;
+        cursor: pointer;
+        transform: translate(-50%, -50%) scale(0.5);
+        animation: floatUp 3s linear forwards;
+        display: block;
+      }
+
+      .heart-token::before,
+      .heart-token::after {
+        content: "";
+        position: absolute;
+        width: 26px;
+        height: 40px;
+        background: radial-gradient(circle at 30% 30%, #ffe0ec, var(--rose));
+        border-radius: 26px 26px 0 0;
+      }
+
+      .heart-token::before {
+        left: 26px;
+        transform: rotate(-45deg);
+        transform-origin: 0 100%;
+      }
+
+      .heart-token::after {
+        left: 0;
+        transform: rotate(45deg);
+        transform-origin: 100% 100%;
+      }
+
+      @keyframes floatUp {
+        0% {
+          transform: translate(-50%, -50%) translateY(140px) scale(0.5);
+          opacity: 0;
+        }
+        20% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(-50%, -150%) translateY(-200px) scale(1.1);
+          opacity: 0;
+        }
+      }
+
+      .controls {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        pointer-events: none;
+        transition: opacity 0.4s ease;
+      }
+
+      .controls.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .controls button {
+        pointer-events: auto;
+      }
+
+      button {
+        border: none;
+        border-radius: 999px;
+        padding: 0.9rem 1.6rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: white;
+        background: linear-gradient(120deg, var(--rose-dark), var(--violet));
+        cursor: pointer;
+        box-shadow: 0 15px 30px rgba(214, 69, 107, 0.35);
+        transition: transform 0.2s ease;
+      }
+
+      button.secondary {
+        background: transparent;
+        border: 2px solid var(--rose-dark);
+        color: var(--rose-dark);
+        box-shadow: none;
+      }
+
+      button:disabled,
+      .controls button.disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      button:active {
+        transform: scale(0.97);
+      }
+
+      .status {
+        min-height: 1.5rem;
+        font-weight: 600;
+        position: absolute;
+        bottom: 50px;
+        left: 0;
+        right: 0;
+        margin: auto;
+        width: 100%;
+      }
+
+      .status.success {
+        color: var(--success);
+      }
+
+      .status.fail {
+        color: var(--fail);
+      }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 5, 18, 0.75);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        z-index: 80;
+      }
+
+      .modal.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .modal-shell {
+        width: min(1024px, 96vw);
+        background: var(--paper);
+        border-radius: 28px;
+        padding: 2rem;
+        box-shadow: 0 35px 65px rgba(66, 9, 40, 0.4);
+        position: relative;
+        text-align: left;
+      }
+
+      .modal-close {
+        position: absolute;
+        top: 0.8rem;
+        right: 0.8rem;
+        background: transparent;
+        border: none;
+        font-size: 1.6rem;
+        color: var(--rose-dark);
+        cursor: pointer;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .modal-intro {
+        text-align: center;
+        margin-bottom: 1rem;
+      }
+
+      .modal-intro h2 {
+        margin: 0 0 0.4rem;
+        color: var(--rose-dark);
+      }
+
+      .popup-countdown {
+        margin: 0;
+        font-weight: 600;
+        color: var(--rose-dark);
+      }
+
+      .popup-countdown span {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .invite-card {
+        padding: 1.5rem;
+        border-radius: 24px;
+        background: var(--paper);
+        box-shadow: inset 0 0 0 2px rgba(255, 133, 161, 0.15);
+        line-height: 1.6;
+        display: none;
+        position: relative;
+        overflow: hidden;
+        text-align: center;
+      }
+
+      .modal.open .invite-card {
+        display: block;
+        animation: fadeSlide 0.5s ease forwards;
+      }
+
+      .self-destruct {
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 1rem;
+        color: var(--rose-dark);
+      }
+
+      .invite-card h3 {
+        margin-top: 0;
+        color: var(--rose-dark);
+      }
+
+      .invite-card .quote {
+        margin: 1rem 0;
+        padding: 0.8rem 1rem;
+        background: rgba(255, 133, 161, 0.15);
+        border-radius: 18px;
+        font-style: italic;
+      }
+
+      .invite-card .quote span {
+        display: block;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        font-style: normal;
+        opacity: 0.8;
+      }
+
+      .invite-card .location {
+        margin: 1rem 0;
+        padding: 1rem;
+        border-radius: 16px;
+        background: var(--blush);
+        font-weight: 600;
+        text-align: center;
+      }
+
+      .invite-card small {
+        display: block;
+        font-weight: 500;
+        margin-top: 0.3rem;
+      }
+
+      .invite-card footer {
+        margin-top: 1rem;
+        font-weight: 600;
+      }
+
+      .invite-card.destroy {
+        animation: tear 1.2s ease forwards;
+      }
+
+      .invite-card.destroy::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+            -45deg,
+            rgba(214, 69, 107, 0.08),
+            rgba(214, 69, 107, 0.08) 12px,
+            rgba(255, 255, 255, 0.2) 12px,
+            rgba(255, 255, 255, 0.2) 24px
+          ),
+          radial-gradient(circle at top, rgba(255, 255, 255, 0.6), transparent 60%);
+        animation: shred 1.2s linear forwards;
+        mix-blend-mode: multiply;
+      }
+
+      @keyframes tear {
+        0% {
+          transform: scale(1) rotate(0deg);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.05) rotate(-3deg);
+        }
+        100% {
+          transform: scale(0.5) rotate(12deg);
+          opacity: 0;
+        }
+      }
+
+      @keyframes shred {
+        from {
+          clip-path: inset(0 0 0 0);
+        }
+        to {
+          clip-path: inset(50% 0 0 0);
+          opacity: 0;
+        }
+      }
+
+      @keyframes fadeSlide {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      #confetti {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        z-index: 90;
+      }
+
+      .confetti-piece {
+        position: absolute;
+        width: 12px;
+        height: 20px;
+        border-radius: 2px;
+        opacity: 0;
+        animation: confettiFall linear forwards;
+      }
+
+      @keyframes confettiFall {
+        0% {
+          transform: translateY(-10vh) rotate(0deg);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(110vh) rotate(720deg);
+          opacity: 0;
+        }
+      }
+
+      #swarm {
+        position: fixed;
+        inset: 0;
+        background: #030203;
+        display: none;
+        z-index: 95;
+        overflow: hidden;
+        pointer-events: none;
+        color: white;
+      }
+
+      #swarm.show {
+        display: block;
+      }
+
+      .swarm-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .dots,
+      .love-message {
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+
+      .dots.show,
+      .love-message.show {
+        opacity: 1;
+      }
+
+      .dots {
+        font-size: 2rem;
+        display: flex;
+        gap: 0.4rem;
+      }
+
+      .dots span {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: white;
+        opacity: 0.25;
+        animation: dotBlink 1s infinite ease-in-out;
+      }
+
+      .dots span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+
+      .dots span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes dotBlink {
+        0%,
+        60% {
+          opacity: 0.2;
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+
+      .love-message {
+        font-size: clamp(2.2rem, 8vw, 4.5rem);
+        letter-spacing: 0.05em;
+      }
+
+      #tile-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index:999;
+        display: none;
+      }
+
+      #tile-layer.show {
+        display: block;
+      }
+
+      .tile-piece {
+        position: absolute;
+        width: clamp(90px, 10vw, 140px);
+        height: clamp(90px, 10vw, 140px);
+        background-size: cover;
+        background-position: center;
+        opacity: 0;
+        transform: scale(0.3);
+        animation: tileFade 0.8s ease forwards;
+        pointer-events: none;
+      }
+
+      @keyframes tileFade {
+        0% {
+          opacity: 0;
+          transform: scale(0.3);
+        }
+        100% {
+          opacity: 0.95;
+          transform: scale(1);
+        }
+      }
+
+      body.patterned {
+        background-color: #030203;
+        background-image: url("pic.png");
+        background-size: 170px;
+        background-repeat: repeat;
+        animation: patternPulse 6s ease-in-out infinite alternate;
+      }
+
+      @keyframes patternPulse {
+        from {
+          filter: saturate(0.85);
+        }
+        to {
+          filter: saturate(1.2);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .playfield {
+          height: 260px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Five Hearts. One Surprise.</h1>
+        <p class="intro">
+          Tap fast. Catch five hearts. Reveal the surprise.
+        </p>
+      </header>
+      <section class="hud" aria-live="polite">
+        <div>Hearts Caught: <span id="score">0</span> / 5</div>
+        <div>Time Left: <span id="timer">45</span>s</div>
+      </section>
+      <section class="playfield-wrapper">
+        <div class="playfield" id="playfield" role="application" aria-label="Heart catching game"></div>
+        <div class="controls" id="controls">
+          <button id="start">Start Game</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <div id="confetti" aria-hidden="true"></div>
+    <div id="swarm" aria-hidden="true">
+      <div class="swarm-content">
+        <div class="dots" id="dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div class="love-message" id="love-message">We love you</div>
+      </div>
+    </div>
+    <div id="tile-layer" aria-hidden="true"></div>
+    <div class="modal" id="modal" aria-hidden="true">
+      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" id="modal-close" aria-label="Close invitation popup">&times;</button>
+        <div class="modal-intro">
+          <h2 id="modal-title">You've Won!!!</h2>
+          <p class="popup-countdown">This will self-destruct in <span id="popup-timer">10</span>s</p>
+        </div>
+        <article class="invite-card" id="invite">
+          <h3>Our Valentine’s Night 💘</h3>
+          <p>
+            Congratulations! Five hearts secured. 💌
+            And aside from those five, you’ve caught mine too.<br/>
+            You’ve unlocked our Valentine’s night! See you at 6:00 PM.
+          </p>
+          <div class="quote">
+            “Roses are red, violets are blue… massages over dinner, just me and you.”
+          </div>
+          <div class="location">
+            📌 Jinsei Massage — Quezon City
+            <small>2F One Susano Prime Bldg., 188 Susano Rd., Brgy. San Agustin, Novaliches, Quezon City</small>
+          </div>
+          <footer>RSVP — let’s make tonight ours. 💘</footer>
+        </article>
+      </div>
+    </div>
+
+    <script>
+      const playfield = document.getElementById("playfield");
+      const scoreEl = document.getElementById("score");
+      const timerEl = document.getElementById("timer");
+      const statusEl = document.getElementById("status");
+      const controls = document.getElementById("controls");
+      const startBtn = document.getElementById("start");
+      const modal = document.getElementById("modal");
+      const modalClose = document.getElementById("modal-close");
+      const invite = document.getElementById("invite");
+      const confettiLayer = document.getElementById("confetti");
+      const swarm = document.getElementById("swarm");
+      const dots = document.getElementById("dots");
+      const loveMessage = document.getElementById("love-message");
+      const tileLayer = document.getElementById("tile-layer");
+      const popupTimer = document.getElementById("popup-timer");
+
+      let target = 5;
+      let score = 0;
+      let timer = null;
+      let countdown = null;
+      let isRunning = false;
+      let selfDestructTimeout = null;
+      let dotsTimeout = null;
+      let tileInterval = null;
+      let tileCount = 0;
+      let popupCountdownInterval = null;
+      const tileLimit = 220;
+      const tileImages = ["pic.png", "pic2.png", "pic3.png"];
+      let gameLocked = false;
+
+      const updateHud = () => {
+        scoreEl.textContent = score;
+      };
+
+      const clearPlayfield = () => {
+        playfield.innerHTML = "";
+        playfield.classList.remove("active");
+      };
+
+      const clearPopupCountdown = () => {
+        if (popupCountdownInterval) {
+          clearInterval(popupCountdownInterval);
+          popupCountdownInterval = null;
+        }
+        popupTimer.textContent = "10";
+      };
+
+      const startPopupCountdown = () => {
+        clearPopupCountdown();
+        let remaining = 10;
+        popupTimer.textContent = remaining;
+        popupCountdownInterval = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            remaining = 0;
+            clearPopupCountdown();
+          }
+          popupTimer.textContent = remaining;
+        }, 1000);
+      };
+
+      const stopTileFill = () => {
+        if (gameLocked) return;
+        if (tileInterval) {
+          clearInterval(tileInterval);
+          tileInterval = null;
+        }
+        tileLayer.innerHTML = "";
+        tileLayer.classList.remove("show");
+        document.body.classList.remove("patterned");
+      };
+
+      const stopSwarm = () => {
+        if (dotsTimeout) {
+          clearTimeout(dotsTimeout);
+          dotsTimeout = null;
+        }
+        swarm.classList.remove("show");
+        dots.classList.remove("show");
+        loveMessage.classList.remove("show");
+        stopTileFill();
+      };
+
+      const startTileFill = () => {
+        document.body.classList.add("patterned");
+        tileLayer.classList.add("show");
+        tileLayer.innerHTML = "";
+        tileCount = 0;
+        tileInterval = setInterval(() => {
+          const tile = document.createElement("span");
+          tile.className = "tile-piece";
+          tile.style.left = `${Math.random() * 100}%`;
+          tile.style.top = `${Math.random() * 100}%`;
+          const imgSrc = tileImages[Math.floor(Math.random() * tileImages.length)];
+          tile.style.backgroundImage = `url(${imgSrc})`;
+          tile.style.backgroundPosition = "center";
+          tile.style.backgroundSize = "cover";
+          tileLayer.appendChild(tile);
+          tileCount += 1;
+          if (tileCount >= tileLimit) {
+            clearInterval(tileInterval);
+            tileInterval = null;
+          }
+        }, 60);
+      };
+
+      const lockGame = () => {
+        gameLocked = true;
+        startBtn.disabled = true;
+        startBtn.classList.add("disabled");
+        statusEl.textContent = "Love takeover engaged. No more resets.";
+        statusEl.className = "status success";
+      };
+
+      const startSwarm = () => {
+        stopSwarm();
+        swarm.classList.add("show");
+        dots.classList.add("show");
+        dotsTimeout = setTimeout(() => {
+          dots.classList.remove("show");
+          loveMessage.classList.add("show");
+          startTileFill();
+          lockGame();
+        }, 2500);
+      };
+
+      const hideModal = (preserveFinal = false) => {
+        modal.classList.remove("show", "open");
+        modal.setAttribute("aria-hidden", "true");
+        invite.classList.remove("destroy");
+        invite.style.display = "none";
+        if (selfDestructTimeout) {
+          clearTimeout(selfDestructTimeout);
+          selfDestructTimeout = null;
+        }
+        clearPopupCountdown();
+        popupTimer.textContent = "10";
+        if (!preserveFinal) {
+          stopSwarm();
+        }
+      };
+
+      const showModal = () => {
+        modal.classList.add("show");
+        modal.setAttribute("aria-hidden", "false");
+      };
+
+      const launchConfetti = () => {
+        confettiLayer.innerHTML = "";
+        const pieces = 80;
+        const colors = ["#ff6f91", "#ffd35c", "#53c7a7", "#7b5bff", "#ffffff"];
+        for (let i = 0; i < pieces; i += 1) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = `${Math.random() * 100}%`;
+          piece.style.animationDuration = `${Math.random() * 2 + 3}s`;
+          piece.style.animationDelay = `${Math.random() * 0.5}s`;
+          piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+          confettiLayer.appendChild(piece);
+          setTimeout(() => piece.remove(), 4500);
+        }
+      };
+
+      const endGame = (success) => {
+        isRunning = false;
+        clearInterval(timer);
+        clearInterval(countdown);
+        timer = null;
+        countdown = null;
+        statusEl.textContent = success ? "Pop-up unlocked! Reading window is ticking..." : "Time's up—reset to try again.";
+        statusEl.className = `status ${success ? "success" : "fail"}`;
+        if (success) {
+          openInvite();
+        } else {
+          hideModal();
+        }
+      };
+
+      const spawnHeart = () => {
+        const heart = document.createElement("span");
+        heart.className = "heart-token";
+        const fieldRect = playfield.getBoundingClientRect();
+        const x = Math.random() * fieldRect.width;
+        const y = fieldRect.height - 20;
+        heart.style.left = `${x}px`;
+        heart.style.top = `${y}px`;
+
+        const removeHeart = () => heart.remove();
+        const removeTimeout = setTimeout(removeHeart, 2800);
+
+        heart.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (!isRunning) return;
+          heart.remove();
+          clearTimeout(removeTimeout);
+          score += 1;
+          updateHud();
+          if (score >= target) {
+            endGame(true);
+          }
+        });
+
+        playfield.appendChild(heart);
+      };
+
+      const startGame = () => {
+        score = 0;
+        updateHud();
+        hideModal();
+        statusEl.textContent = "";
+        statusEl.className = "status";
+        playfield.classList.add("active");
+        playfield.innerHTML = "";
+        let timeLeft = 45;
+        timerEl.textContent = timeLeft;
+        isRunning = true;
+
+        timer = setInterval(spawnHeart, 225);
+
+        countdown = setInterval(() => {
+          timeLeft -= 1;
+          timerEl.textContent = timeLeft;
+          if (timeLeft <= 0) {
+            endGame(false);
+          }
+        }, 1000);
+      };
+
+      startBtn.addEventListener("click", () => {
+        if (isRunning || gameLocked) return;
+        controls.classList.add("hidden");
+        startGame();
+      });
+
+      const openInvite = () => {
+        showModal();
+        modal.classList.add("open");
+        invite.style.display = "block";
+        invite.classList.remove("destroy");
+        launchConfetti();
+        startPopupCountdown();
+        if (selfDestructTimeout) clearTimeout(selfDestructTimeout);
+        selfDestructTimeout = setTimeout(() => {
+          invite.classList.add("destroy");
+          setTimeout(() => {
+            hideModal(true);
+            startSwarm();
+          }, 1200);
+        }, 10000);
+      };
+
+      modalClose.addEventListener("click", hideModal);
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          hideModal();
+        }
+      });
+    </script>
+  </body>
+</html>
